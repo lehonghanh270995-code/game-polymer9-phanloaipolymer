@@ -1,0 +1,450 @@
+<!DOCTYPE html>
+<html lang="vi">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
+    <title>Phân loại Polymer Thiên nhiên & Tổng hợp</title>
+    
+    <script src="https://unpkg.com/react@17/umd/react.production.min.js" crossorigin></script>
+    <script src="https://unpkg.com/react-dom@17/umd/react-dom.production.min.js" crossorigin></script>
+    <script src="https://unpkg.com/babel-standalone@6/babel.min.js"></script>
+    
+    <style>
+        * { box-sizing: border-box; }
+        body {
+            font-family: 'Segoe UI', Tahoma, Geneva, Verdana, sans-serif;
+            background-color: #f0fdf4; /* Màu nền xanh lá nhạt cho chủ đề thiên nhiên */
+            margin: 0;
+            padding: 10px;
+            user-select: none;
+            -webkit-user-select: none;
+            touch-action: manipulation;
+        }
+        .app-container {
+            max-width: 1000px;
+            width: 100%;
+            margin: 0 auto;
+            background: white;
+            padding: 15px;
+            border-radius: 16px;
+            box-shadow: 0 4px 20px rgba(0,0,0,0.08);
+            position: relative;
+            min-height: 95vh;
+            display: flex;
+            flex-direction: column;
+        }
+        
+        /* HEADER & TIMER */
+        .header {
+            display: flex;
+            flex-wrap: wrap;
+            justify-content: space-between;
+            align-items: center;
+            border-bottom: 2px solid #e2e8f0;
+            padding-bottom: 15px;
+            margin-bottom: 15px;
+            gap: 10px;
+        }
+        .teams {
+            display: grid;
+            grid-template-columns: repeat(auto-fit, minmax(110px, 1fr));
+            gap: 8px;
+            flex: 1;
+        }
+        .team-btn {
+            padding: 8px 5px;
+            border: 2px solid #cbd5e1;
+            border-radius: 8px;
+            background: white;
+            font-size: 14px;
+            cursor: pointer;
+            transition: all 0.2s;
+            font-weight: 600;
+            text-align: center;
+        }
+        .team-btn:hover { background: #f8fafc; }
+        .team-btn.active {
+            background: #fef2f2;
+            border-color: #ef4444;
+            color: #b91c1c;
+            box-shadow: 0 0 8px rgba(239, 68, 68, 0.4);
+        }
+        .timer {
+            font-size: 26px;
+            font-weight: bold;
+            color: #1e293b;
+            background: #e2e8f0;
+            padding: 8px 20px;
+            border-radius: 10px;
+            text-align: center;
+        }
+
+        /* STAGING AREA */
+        .staging-area {
+            background: #f8fafc;
+            border: 2px dashed #94a3b8;
+            border-radius: 12px;
+            padding: 15px;
+            min-height: 140px;
+            margin-bottom: 15px;
+            cursor: pointer;
+        }
+        .staging-title {
+            margin-top: 0;
+            color: #475569;
+            text-align: center;
+            font-size: 18px;
+            margin-bottom: 12px;
+            font-weight: 700;
+        }
+        .item-list {
+            display: flex;
+            flex-wrap: wrap;
+            gap: 10px;
+            justify-content: center;
+        }
+        .item-card {
+            padding: 10px 14px;
+            background: white;
+            border: 2px solid #cbd5e1;
+            border-radius: 8px;
+            font-size: 15px;
+            font-weight: 500;
+            cursor: pointer;
+            box-shadow: 0 2px 4px rgba(0,0,0,0.05);
+            transition: all 0.15s;
+            display: flex;
+            align-items: center;
+            gap: 6px;
+        }
+        .item-card.selected {
+            border-color: #f59e0b;
+            background: #fef3c7;
+            transform: scale(1.05);
+            box-shadow: 0 0 12px rgba(245, 158, 11, 0.5);
+            z-index: 10;
+        }
+        .item-card.correct { border-color: #22c55e; background: #dcfce7; }
+        .item-card.wrong { border-color: #ef4444; background: #fee2e2; animation: shake 0.4s; }
+
+        @keyframes shake {
+            0% { transform: translateX(0); }
+            25% { transform: translateX(-5px); }
+            50% { transform: translateX(5px); }
+            75% { transform: translateX(-5px); }
+            100% { transform: translateX(0); }
+        }
+
+        /* DROP ZONES */
+        .bins-grid {
+            display: grid;
+            grid-template-columns: 1fr 1fr;
+            gap: 15px;
+            margin-bottom: 15px;
+            flex: 1;
+        }
+        .bin {
+            border-radius: 12px;
+            padding: 15px;
+            min-height: 200px;
+            border: 3px solid transparent;
+            cursor: pointer;
+            display: flex;
+            flex-direction: column;
+        }
+        .bin h3 { margin-top: 0; margin-bottom: 15px; color: #1e293b; text-align: center; font-size: 18px; text-transform: uppercase;}
+        .bin .item-list { justify-content: flex-start; align-content: flex-start; flex: 1; }
+        
+        .bin.thiennhien { background: #dcfce7; border-color: #86efac; } /* Xanh lá */
+        .bin.tonghop { background: #e0f2fe; border-color: #7dd3fc; } /* Xanh dương */
+
+        /* CONTROLS */
+        .controls {
+            display: flex;
+            justify-content: center;
+            gap: 15px;
+            margin-top: auto;
+        }
+        .btn {
+            padding: 14px 20px;
+            font-size: 16px;
+            font-weight: bold;
+            border: none;
+            border-radius: 8px;
+            cursor: pointer;
+            color: white;
+            transition: background 0.2s;
+            flex: 1;
+            max-width: 250px;
+            text-align: center;
+            box-shadow: 0 4px 6px rgba(0,0,0,0.1);
+        }
+        .btn-check { background: #2563eb; }
+        .btn-check:active { background: #1d4ed8; }
+        .btn-fix { background: #f59e0b; color: #fff; }
+        .btn-fix:active { background: #d97706; }
+
+        /* OVERLAY */
+        .overlay {
+            position: absolute;
+            top: 0; left: 0; right: 0; bottom: 0;
+            background: rgba(255, 255, 255, 0.95);
+            display: flex;
+            flex-direction: column;
+            justify-content: center;
+            align-items: center;
+            border-radius: 16px;
+            z-index: 100;
+            padding: 20px;
+            text-align: center;
+        }
+        .overlay h1 { font-size: 36px; color: #15803d; margin-bottom: 10px; }
+        .overlay p { font-size: 20px; color: #1e293b; margin: 5px 0; }
+        .overlay .time-text { font-weight: bold; font-size: 32px; margin-top: 15px; color: #0f172a;}
+
+        /* MOBILE RESPONSIVE */
+        @media (max-width: 768px) {
+            .teams { grid-template-columns: repeat(4, 1fr); }
+            .header { flex-direction: column; align-items: stretch; }
+            .timer { width: 100%; font-size: 28px; }
+            .bins-grid { grid-template-columns: 1fr; } /* Thùng xếp dọc trên mobile */
+        }
+        @media (max-width: 480px) {
+            body { padding: 5px; }
+            .app-container { padding: 10px; }
+            .team-btn { font-size: 12px; padding: 6px 2px; }
+            .item-card { font-size: 13px; padding: 8px 10px; }
+            .bin { min-height: 150px; padding: 10px; }
+            .bin h3 { font-size: 16px; }
+            .controls { flex-direction: column; gap: 10px; }
+            .btn { max-width: 100%; width: 100%; padding: 15px; }
+        }
+    </style>
+</head>
+<body>
+
+<div id="root"></div>
+
+<script type="text/babel">
+    const TEAMS = ['🎈 Hydrogen', '🌬️ Oxygen', '💎 Carbon', '🍃 Nitrogen', '🧂 Sodium', '🥛 Calcium', '🧲 Iron', '🥉 Copper'];
+    
+    // 10 vật liệu như yêu cầu
+    const RAW_ITEMS = [
+        { id: 1, text: '🌾 Tinh bột', category: 'Thiên nhiên' },
+        { id: 2, text: '🪵 Cellulose', category: 'Thiên nhiên' },
+        { id: 3, text: '🐛 Tơ tằm', category: 'Thiên nhiên' },
+        { id: 4, text: '🌳 Cao su thiên nhiên', category: 'Thiên nhiên' },
+        { id: 5, text: '🥩 Protein', category: 'Thiên nhiên' },
+        { id: 6, text: '🛍️ Nhựa PE', category: 'Tổng hợp' },
+        { id: 7, text: '🧪 Nhựa PVC', category: 'Tổng hợp' },
+        { id: 8, text: '🧦 Tơ Nylon', category: 'Tổng hợp' },
+        { id: 9, text: '🚗 Cao su Buna', category: 'Tổng hợp' },
+        { id: 10, text: '🥤 Nhựa PET', category: 'Tổng hợp' }
+    ];
+
+    function shuffleArray(array) {
+        const newArr = [...array];
+        for (let i = newArr.length - 1; i > 0; i--) {
+            const j = Math.floor(Math.random() * (i + 1));
+            [newArr[i], newArr[j]] = [newArr[j], newArr[i]];
+        }
+        return newArr;
+    }
+
+    function App() {
+        const [activeTeam, setActiveTeam] = React.useState(null);
+        const [time, setTime] = React.useState(0);
+        const [isRunning, setIsRunning] = React.useState(false);
+        const [items, setItems] = React.useState([]);
+        const [selectedItemId, setSelectedItemId] = React.useState(null);
+        const [isSuccess, setIsSuccess] = React.useState(false);
+
+        React.useEffect(() => {
+            resetItems();
+        }, []);
+
+        React.useEffect(() => {
+            let timerId;
+            if (isRunning) {
+                timerId = setInterval(() => setTime(t => t + 1), 1000);
+            }
+            return () => clearInterval(timerId);
+        }, [isRunning]);
+
+        const formatTime = (seconds) => {
+            const m = Math.floor(seconds / 60).toString().padStart(2, '0');
+            const s = (seconds % 60).toString().padStart(2, '0');
+            return `${m}:${s}`;
+        };
+
+        const resetItems = () => {
+            const shuffled = shuffleArray(RAW_ITEMS).map(item => ({
+                ...item,
+                location: 'staging',
+                status: 'idle' 
+            }));
+            setItems(shuffled);
+            setSelectedItemId(null);
+        };
+
+        const handleTeamClick = (team) => {
+            setActiveTeam(team);
+            setTime(0);
+            setIsRunning(true);
+            setIsSuccess(false);
+            resetItems();
+        };
+
+        const handleItemClick = (e, id) => {
+            e.stopPropagation(); 
+            if (isSuccess) return;
+            if (selectedItemId === id) {
+                setSelectedItemId(null); 
+            } else {
+                setSelectedItemId(id); 
+            }
+        };
+
+        const handleContainerClick = (location) => {
+            if (isSuccess) return;
+            if (selectedItemId !== null) {
+                setItems(items.map(item => 
+                    item.id === selectedItemId 
+                        ? { ...item, location: location, status: 'idle' } 
+                        : item
+                ));
+                setSelectedItemId(null); 
+            }
+        };
+
+        const handleCheck = () => {
+            if (!activeTeam) {
+                alert('Vui lòng chọn đội trước khi chơi!');
+                return;
+            }
+            if (items.some(item => item.location === 'staging')) {
+                alert('Vui lòng phân loại tất cả các thẻ vào thùng!');
+                return;
+            }
+
+            let correctCount = 0;
+            const checkedItems = items.map(item => {
+                const isCorrect = item.location === item.category;
+                if (isCorrect) correctCount++;
+                return {
+                    ...item,
+                    status: isCorrect ? 'correct' : 'wrong'
+                };
+            });
+
+            setItems(checkedItems);
+
+            if (correctCount === 10) { // Tổng cộng 10 món
+                setIsRunning(false); 
+                setIsSuccess(true);
+            }
+        };
+
+        // Hàm Sửa sai: Chỉ đẩy các thẻ bị sai (màu đỏ) về lại kho, ĐỒNG HỒ VẪN CHẠY
+        const handleFixErrors = () => {
+            const hasErrors = items.some(item => item.status === 'wrong');
+            if (!hasErrors) return;
+
+            setItems(items.map(item => {
+                if (item.status === 'wrong') {
+                    return { ...item, location: 'staging', status: 'idle' };
+                }
+                return item;
+            }));
+        };
+
+        return (
+            <div className="app-container">
+                <div className="header">
+                    <div className="teams">
+                        {TEAMS.map(team => (
+                            <button 
+                                key={team} 
+                                className={`team-btn ${activeTeam === team ? 'active' : ''}`}
+                                onClick={() => handleTeamClick(team)}
+                            >
+                                {team}
+                            </button>
+                        ))}
+                    </div>
+                    <div className="timer">{formatTime(time)}</div>
+                </div>
+
+                <div className="staging-area" onClick={() => handleContainerClick('staging')}>
+                    <h3 className="staging-title">KHO VẬT LIỆU</h3>
+                    <div className="item-list">
+                        {items.filter(item => item.location === 'staging').map(item => (
+                            <div 
+                                key={item.id} 
+                                className={`item-card ${selectedItemId === item.id ? 'selected' : ''}`}
+                                onClick={(e) => handleItemClick(e, item.id)}
+                            >
+                                {item.text}
+                            </div>
+                        ))}
+                    </div>
+                </div>
+
+                <div className="bins-grid">
+                    {/* Thùng Thiên Nhiên */}
+                    <div className="bin thiennhien" onClick={() => handleContainerClick('Thiên nhiên')}>
+                        <h3>POLYMER THIÊN NHIÊN</h3>
+                        <div className="item-list">
+                            {items.filter(item => item.location === 'Thiên nhiên').map(item => (
+                                <div 
+                                    key={item.id} 
+                                    className={`item-card ${selectedItemId === item.id ? 'selected' : ''} ${item.status}`}
+                                    onClick={(e) => handleItemClick(e, item.id)}
+                                >
+                                    {item.text}
+                                </div>
+                            ))}
+                        </div>
+                    </div>
+
+                    {/* Thùng Tổng Hợp */}
+                    <div className="bin tonghop" onClick={() => handleContainerClick('Tổng hợp')}>
+                        <h3>POLYMER TỔNG HỢP</h3>
+                        <div className="item-list">
+                            {items.filter(item => item.location === 'Tổng hợp').map(item => (
+                                <div 
+                                    key={item.id} 
+                                    className={`item-card ${selectedItemId === item.id ? 'selected' : ''} ${item.status}`}
+                                    onClick={(e) => handleItemClick(e, item.id)}
+                                >
+                                    {item.text}
+                                </div>
+                            ))}
+                        </div>
+                    </div>
+                </div>
+
+                <div className="controls">
+                    <button className="btn btn-check" onClick={handleCheck}>Kiểm tra đáp án</button>
+                    <button className="btn btn-fix" onClick={handleFixErrors}>Sắp xếp lại (Thu hồi thẻ sai)</button>
+                </div>
+
+                {isSuccess && (
+                    <div className="overlay">
+                        <h1>🎉 Chúc mừng Đội {activeTeam}!</h1>
+                        <p>Bạn đã phân loại chính xác 10/10 loại Polymer.</p>
+                        <p className="time-text">Tổng thời gian: {formatTime(time)}</p>
+                        <p style={{ marginTop: '15px', color: '#64748b', fontSize: '15px' }}>
+                            (Hãy chụp ảnh màn hình này gửi cho cô giáo nhé!)
+                        </p>
+                    </div>
+                )}
+            </div>
+        );
+    }
+
+    ReactDOM.render(<App />, document.getElementById('root'));
+</script>
+
+</body>
+</html>
